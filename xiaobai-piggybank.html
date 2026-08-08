@@ -1,0 +1,1180 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<meta name="theme-color" content="#7A9A3E">
+<link rel="manifest" href="manifest.json">
+<link rel="apple-touch-icon" href="icon-192.png">
+<title>小白存钱罐</title>
+<style>
+:root {
+  --green: #7A9A3E;
+  --green-dark: #5C7728;
+  --green-light: #F2F6EB;
+  --green-bg: #F7F9F2;
+  --yellow: #F5C518;
+  --yellow-light: #FFF8E1;
+  --profit: #E53935;
+  --loss: #4CAF50;
+  --text: #2C3E2D;
+  --text-secondary: #6B7B6D;
+  --border: #D4D9C8;
+  --card-bg: #FFFFFF;
+  --shadow: 0 2px 8px rgba(0,0,0,0.06);
+  --radius: 12px;
+  --radius-sm: 8px;
+}
+* { margin: 0; padding: 0; box-sizing: border-box; }
+body {
+  font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", "PingFang SC", "Microsoft YaHei", sans-serif;
+  background: var(--green-bg);
+  color: var(--text);
+  min-height: 100vh;
+  line-height: 1.5;
+}
+.header {
+  background: var(--green);
+  color: #fff;
+  padding: 16px 24px;
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  flex-wrap: wrap;
+  gap: 12px;
+  position: sticky;
+  top: 0;
+  z-index: 100;
+  box-shadow: 0 2px 8px rgba(0,0,0,0.1);
+}
+.header h1 { font-size: 1.4rem; font-weight: 600; }
+.header-actions { display: flex; gap: 8px; flex-wrap: wrap; }
+.btn {
+  border: none;
+  padding: 8px 16px;
+  border-radius: var(--radius-sm);
+  font-size: 0.9rem;
+  cursor: pointer;
+  font-weight: 500;
+  transition: opacity 0.15s, transform 0.1s;
+  display: inline-flex;
+  align-items: center;
+  gap: 4px;
+}
+.btn:active { transform: scale(0.97); }
+.btn-primary { background: var(--yellow); color: #333; }
+.btn-primary:hover { opacity: 0.9; }
+.btn-green { background: var(--green); color: #fff; }
+.btn-green:hover { opacity: 0.9; }
+.btn-outline { background: transparent; border: 1.5px solid var(--border); color: var(--text); }
+.btn-outline:hover { border-color: var(--green); color: var(--green); }
+.btn-danger { background: transparent; border: 1.5px solid var(--profit); color: var(--profit); }
+.btn-danger:hover { background: #FFF0F0; }
+.btn-sm { padding: 4px 10px; font-size: 0.8rem; }
+.btn-xs { padding: 2px 8px; font-size: 0.75rem; border-radius: 4px; }
+.container { max-width: 1100px; margin: 0 auto; padding: 20px 16px; }
+.summary-row {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(180px, 1fr));
+  gap: 12px;
+  margin-bottom: 20px;
+}
+.summary-card {
+  background: var(--card-bg);
+  border-radius: var(--radius);
+  padding: 16px;
+  box-shadow: var(--shadow);
+  text-align: center;
+}
+.summary-card .label { font-size: 0.85rem; color: var(--text-secondary); margin-bottom: 4px; }
+.summary-card .value { font-size: 1.5rem; font-weight: 700; }
+.summary-card .value.profit { color: var(--profit); }
+.summary-card .value.loss { color: var(--loss); }
+.toolbar { display: flex; gap: 8px; margin-bottom: 16px; flex-wrap: wrap; align-items: center; }
+.stock-list { display: grid; gap: 16px; }
+.stock-card {
+  background: var(--card-bg);
+  border-radius: var(--radius);
+  box-shadow: var(--shadow);
+  overflow: hidden;
+  border: 1px solid var(--border);
+}
+/* 紧凑卡片 */
+.sc-top {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  padding: 14px 16px 8px;
+  gap: 8px;
+}
+.sc-info { display: flex; align-items: center; gap: 8px; flex-wrap: wrap; }
+.sc-name { font-weight: 600; font-size: 1.05rem; }
+.sc-code { color: var(--text-secondary); font-size: 0.8rem; }
+.price-badge {
+  background: var(--yellow-light);
+  color: #3D2E00;
+  padding: 3px 10px;
+  border-radius: 20px;
+  font-weight: 700;
+  font-size: 0.95rem;
+  border: 1px solid var(--yellow);
+}
+.price-stale { opacity: 0.5; }
+.sc-shares { font-size: 0.9rem; color: var(--profit); font-weight: 700; background: #FFF0F0; padding: 2px 8px; border-radius: 10px; }
+.sc-cleared { font-size: 0.8rem; color: var(--text-secondary); background:#f5f5f5; padding:2px 8px; border-radius:10px; }
+.sc-div-yield {
+  background: var(--yellow-light);
+  color: var(--profit);
+  padding: 3px 10px;
+  border-radius: 20px;
+  font-weight: 700;
+  font-size: 0.9rem;
+}
+.sc-arrow { cursor: pointer; color: var(--text-secondary); font-size: 1.2rem; padding: 0 4px; user-select: none; }
+.sc-arrow:hover { color: var(--text); }
+.charge-badge {
+  background: var(--yellow);
+  color: #5C4A00;
+  padding: 1px 8px;
+  border-radius: 10px;
+  font-weight: 700;
+}
+
+/* 成本价行 */
+.sc-metrics {
+  display: flex;
+  gap: 24px;
+  padding: 0 16px 8px;
+  flex-wrap: wrap;
+}
+.sc-metric { display: flex; flex-direction: column; }
+.sc-m-label { font-size: 0.75rem; color: var(--text-secondary); }
+.sc-m-value { font-size: 0.95rem; font-weight: 600; }
+
+/* 信息行：交易次数+税费  /  投入成本+市值+分红 */
+.sc-info-row {
+  display: flex;
+  gap: 24px;
+  padding: 0 16px 4px;
+  flex-wrap: wrap;
+  font-size: 0.85rem;
+  color: var(--text-secondary);
+}
+.sc-info-row span strong { color: var(--text); }
+
+/* 盈亏行 */
+.sc-profit-row {
+  display: flex;
+  align-items: baseline;
+  gap: 8px;
+  padding: 4px 16px 10px;
+}
+.sc-profit-label { font-size: 0.8rem; color: var(--text-secondary); }
+.sc-profit-amount { font-size: 1.25rem; font-weight: 700; }
+.sc-profit-pct { font-size: 0.95rem; font-weight: 600; }
+.pos { color: var(--profit); }
+.neg { color: var(--loss); }
+
+.sc-actions {
+  display: flex;
+  gap: 6px;
+  padding: 0 16px 12px;
+  flex-wrap: wrap;
+}
+
+/* 展开详情 */
+.stock-detail {
+  display: none;
+  border-top: 1px solid var(--border);
+  background: #FAFBF7;
+  padding: 12px 16px;
+}
+.stock-detail.open { display: block; }
+.detail-grid {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(110px, 1fr));
+  gap: 6px;
+  margin-bottom: 10px;
+}
+.metric { text-align: center; }
+.metric .m-label { font-size: 0.72rem; color: var(--text-secondary); }
+.metric .m-value { font-size: 0.9rem; font-weight: 600; }
+.detail-section { margin-bottom: 12px; }
+.detail-section h4 {
+  font-size: 0.85rem;
+  color: var(--text-secondary);
+  margin-bottom: 6px;
+  padding-bottom: 4px;
+  border-bottom: 1px solid var(--border);
+}
+.detail-table { width: 100%; border-collapse: collapse; font-size: 0.85rem; }
+.detail-table th, .detail-table td { padding: 6px 8px; text-align: center; border-bottom: 1px solid #eee; }
+.detail-table th { color: var(--text-secondary); font-weight: 500; font-size: 0.8rem; }
+.detail-table .buy { color: var(--profit); }
+.detail-table .sell { color: var(--loss); }
+.t-empty { color: var(--text-secondary) !important; font-size: 0.8rem; }
+
+.empty-state {
+  text-align: center;
+  padding: 60px 20px;
+  color: var(--text-secondary);
+}
+.empty-state .icon { font-size: 3rem; margin-bottom: 12px; }
+.modal-overlay {
+  display: none;
+  position: fixed;
+  inset: 0;
+  background: rgba(0,0,0,0.35);
+  z-index: 200;
+  align-items: center;
+  justify-content: center;
+  padding: 16px;
+}
+.modal-overlay.open { display: flex; }
+.modal {
+  background: var(--card-bg);
+  border-radius: var(--radius);
+  padding: 24px;
+  width: 100%;
+  max-width: 420px;
+  max-height: 85vh;
+  overflow-y: auto;
+  box-shadow: 0 8px 32px rgba(0,0,0,0.15);
+}
+.modal h3 { margin-bottom: 16px; font-size: 1.1rem; }
+.form-group { margin-bottom: 14px; }
+.form-group label {
+  display: block;
+  font-size: 0.85rem;
+  color: var(--text-secondary);
+  margin-bottom: 4px;
+  font-weight: 500;
+}
+.form-group input, .form-group select {
+  width: 100%;
+  padding: 10px 12px;
+  border: 1.5px solid var(--border);
+  border-radius: var(--radius-sm);
+  font-size: 0.95rem;
+  font-family: inherit;
+  transition: border-color 0.15s;
+}
+.form-group input:focus, .form-group select:focus {
+  outline: none;
+  border-color: var(--green);
+}
+.form-row { display: grid; grid-template-columns: 1fr 1fr; gap: 10px; }
+.modal-actions { display: flex; gap: 8px; justify-content: flex-end; margin-top: 20px; }
+.toast {
+  position: fixed;
+  top: 20px;
+  left: 50%;
+  transform: translateX(-50%);
+  padding: 10px 24px;
+  border-radius: 20px;
+  font-size: 0.9rem;
+  font-weight: 500;
+  z-index: 300;
+  opacity: 0;
+  transition: opacity 0.3s;
+  pointer-events: none;
+}
+.toast.show { opacity: 1; }
+.toast.success { background: #E8F5E9; color: #2E7D32; }
+.toast.error { background: #FFEBEE; color: #C62828; }
+.toast.info { background: #E3F2FD; color: #1565C0; }
+.refresh-indicator { font-size: 0.8rem; color: rgba(255,255,255,0.8); }
+@media (max-width: 600px) {
+  .header h1 { font-size: 1.2rem; }
+  .summary-row { grid-template-columns: repeat(2, 1fr); }
+  .summary-card .value { font-size: 1.2rem; }
+}
+</style>
+</head>
+<body>
+
+<div class="header">
+  <h1><img src="3cfc48c66pd26e181e9db3f0406b9cdf%203.JPG" alt="" style="height:1.4em;vertical-align:middle;margin-right:4px">小白存钱罐</h1>
+  <div class="header-actions">
+    <span class="refresh-indicator" id="refreshStatus"></span>
+    <button class="btn btn-primary btn-sm" onclick="App.refreshPrices()">🔄 刷新现价</button>
+    <button class="btn btn-outline btn-sm" onclick="App.showFormulaInfo()" style="color:#fff;border-color:rgba(255,255,255,0.4)">📐 公式说明</button>
+    <button class="btn btn-outline btn-sm" onclick="App.exportData()" style="color:#fff;border-color:rgba(255,255,255,0.4)">📥 导出</button>
+    <button class="btn btn-outline btn-sm" onclick="App.importData()" style="color:#fff;border-color:rgba(255,255,255,0.4)">📤 导入</button>
+  </div>
+</div>
+
+<div class="container">
+  <div class="summary-row" id="summaryRow"></div>
+  <div class="toolbar">
+    <button class="btn btn-green" onclick="App.showAddStock()">+ 添加股票</button>
+  </div>
+  <div class="stock-list" id="stockList"></div>
+  <div class="empty-state" id="emptyState">
+    <div class="icon">🐷</div>
+    <p>还没有股票记录</p>
+    <p style="font-size:0.85rem">点击上方"添加股票"开始记录吧</p>
+  </div>
+</div>
+
+<div class="modal-overlay" id="modalOverlay" onclick="if(event.target===this) App.hideModal()">
+  <div class="modal" id="modalContent"></div>
+</div>
+<div class="toast" id="toast"></div>
+<input type="file" id="importFile" accept=".json" style="display:none" onchange="App.handleImportFile(event)">
+
+<script>
+// ==================== 工具函数 ====================
+function genId() { return Date.now().toString(36) + '_' + Math.random().toString(36).slice(2, 8); }
+function fmtMoney(n) {
+  if (n == null || isNaN(n)) return '--';
+  const abs = Math.abs(n);
+  const s = abs.toFixed(2).replace(/\B(?=(\d{3})+(?!\d))/g, ',');
+  return (n < 0 ? '-' : '') + '¥' + s;
+}
+function fmtMoneyPlain(n) {
+  if (n == null || isNaN(n)) return '--';
+  const abs = Math.abs(n);
+  const s = abs.toFixed(2).replace(/\B(?=(\d{3})+(?!\d))/g, ',');
+  return (n < 0 ? '-' : '') + s;
+}
+function fmtPercent(n) {
+  if (n == null || isNaN(n)) return '--';
+  return n.toFixed(2) + '%';
+}
+function todayStr() {
+  const d = new Date();
+  return d.getFullYear() + '-' + String(d.getMonth()+1).padStart(2,'0') + '-' + String(d.getDate()).padStart(2,'0');
+}
+function sleep(ms) { return new Promise(r => setTimeout(r, ms)); }
+
+// ==================== StorageManager ====================
+const STORAGE_KEY = 'piggybank_data';
+const Storage = {
+  load() {
+    try {
+      const raw = localStorage.getItem(STORAGE_KEY);
+      if (!raw) return { version: 3, stocks: [] };
+      const data = JSON.parse(raw);
+      if (!data.stocks) data.stocks = [];
+      // 迁移：旧分红记录中的 tax 字段 → 独立 dividendTaxes
+      for (const s of data.stocks) {
+        if (!s.dividendTaxes) s.dividendTaxes = [];
+        for (const d of (s.dividends || [])) {
+          if (d.tax && d.tax > 0) {
+            s.dividendTaxes.push({ id: genId(), date: d.date, amount: d.tax });
+          }
+          delete d.tax;
+        }
+      }
+      data.version = 3;
+      return data;
+    } catch(e) { return { version: 3, stocks: [] }; }
+  },
+  save(data) {
+    try { localStorage.setItem(STORAGE_KEY, JSON.stringify(data)); return true; }
+    catch(e) { App.showToast('保存失败：存储空间不足', 'error'); return false; }
+  },
+  addStock(stock) { const data = this.load(); data.stocks.push(stock); return this.save(data); },
+  updateStock(id, updates) {
+    const data = this.load();
+    const idx = data.stocks.findIndex(s => s.id === id);
+    if (idx === -1) return false;
+    Object.assign(data.stocks[idx], updates);
+    return this.save(data);
+  },
+  deleteStock(id) { const data = this.load(); data.stocks = data.stocks.filter(s => s.id !== id); return this.save(data); },
+  getStock(id) { return this.load().stocks.find(s => s.id === id); },
+  addTransaction(stockId, txn) {
+    const data = this.load();
+    const stock = data.stocks.find(s => s.id === stockId);
+    if (!stock) return false;
+    stock.transactions.push(txn);
+    stock.transactions.sort((a,b) => a.date.localeCompare(b.date));
+    return this.save(data);
+  },
+  deleteTransaction(stockId, txnId) {
+    const data = this.load();
+    const stock = data.stocks.find(s => s.id === stockId);
+    if (!stock) return false;
+    stock.transactions = stock.transactions.filter(t => t.id !== txnId);
+    return this.save(data);
+  },
+  addDividend(stockId, div) {
+    const data = this.load();
+    const stock = data.stocks.find(s => s.id === stockId);
+    if (!stock) return false;
+    stock.dividends.push(div);
+    stock.dividends.sort((a,b) => a.date.localeCompare(b.date));
+    return this.save(data);
+  },
+  deleteDividend(stockId, divId) {
+    const data = this.load();
+    const stock = data.stocks.find(s => s.id === stockId);
+    if (!stock) return false;
+    stock.dividends = stock.dividends.filter(d => d.id !== divId);
+    return this.save(data);
+  },
+  addDividendTax(stockId, rec) {
+    const data = this.load();
+    const stock = data.stocks.find(s => s.id === stockId);
+    if (!stock) return false;
+    if (!stock.dividendTaxes) stock.dividendTaxes = [];
+    stock.dividendTaxes.push(rec);
+    stock.dividendTaxes.sort((a,b) => a.date.localeCompare(b.date));
+    return this.save(data);
+  },
+  deleteDividendTax(stockId, recId) {
+    const data = this.load();
+    const stock = data.stocks.find(s => s.id === stockId);
+    if (!stock) return false;
+    stock.dividendTaxes = (stock.dividendTaxes || []).filter(r => r.id !== recId);
+    return this.save(data);
+  }
+};
+
+// ==================== Calculator ====================
+const Calc = {
+  shares(transactions) {
+    const buy = transactions.filter(t => t.type === 'buy').reduce((s,t) => s + t.shares, 0);
+    const sell = transactions.filter(t => t.type === 'sell').reduce((s,t) => s + t.shares, 0);
+    return buy - sell;
+  },
+  totalBuyShares(transactions) {
+    return transactions.filter(t => t.type === 'buy').reduce((s,t) => s + t.shares, 0);
+  },
+  totalBuyAmount(transactions) {
+    return transactions.filter(t => t.type === 'buy').reduce((s,t) => s + t.shares * t.price, 0);
+  },
+  totalBuyFees(transactions) {
+    return transactions.filter(t => t.type === 'buy').reduce((s,t) => s + t.fee, 0);
+  },
+  totalSellAmount(transactions) {
+    return transactions.filter(t => t.type === 'sell').reduce((s,t) => s + t.shares * t.price, 0);
+  },
+  totalFees(transactions) {
+    return transactions.reduce((s,t) => s + t.fee, 0);
+  },
+
+  // 买入均价（东方财富算法）= 总买入金额 / 总买入股数（不含手续费）
+  avgBuyPrice(transactions) {
+    const buys = transactions.filter(t => t.type === 'buy');
+    const totalShares = buys.reduce((s,t) => s + t.shares, 0);
+    if (totalShares === 0) return 0;
+    return buys.reduce((s,t) => s + t.shares * t.price, 0) / totalShares;
+  },
+
+  // 摊薄成本价（东方财富算法）= 投入成本 / 当前股数
+  // 投入成本 = 总买入金额 + 总手续费 − 总卖出金额 − 净分红
+  dilutedCost(transactions, dividends, dividendTaxes) {
+    const totalBuy = transactions.filter(t => t.type === 'buy').reduce((s,t) => s + t.shares * t.price, 0);
+    const totalFee = transactions.reduce((s,t) => s + t.fee, 0);
+    const totalSell = transactions.filter(t => t.type === 'sell').reduce((s,t) => s + t.shares * t.price, 0);
+    const netDiv = (dividends || []).reduce((s,d) => s + (d.amount || 0), 0)
+      - (dividendTaxes || []).reduce((s,r) => s + (r.amount || 0), 0);
+    const shares = transactions.filter(t => t.type === 'buy').reduce((s,t) => s + t.shares, 0)
+      - transactions.filter(t => t.type === 'sell').reduce((s,t) => s + t.shares, 0);
+    if (shares <= 0) return 0;
+    const costBasis = totalBuy + totalFee - totalSell - netDiv;
+    return Math.max(0, costBasis / shares);
+  },
+
+  netDividends(dividends, dividendTaxes) {
+    const divSum = (dividends || []).reduce((s,d) => s + (d.amount || 0), 0);
+    const taxSum = (dividendTaxes || []).reduce((s,r) => s + (r.amount || 0), 0);
+    return divSum - taxSum;
+  },
+
+  totalDividendTax(dividendTaxes) {
+    return (dividendTaxes || []).reduce((s,r) => s + (r.amount || 0), 0);
+  },
+
+  firstBuyDate(transactions) {
+    const buys = transactions.filter(t => t.type === 'buy');
+    if (buys.length === 0) return null;
+    buys.sort((a,b) => a.date.localeCompare(b.date));
+    return buys[0].date;
+  },
+
+  holdingDuration(transactions) {
+    const first = this.firstBuyDate(transactions);
+    if (!first) return '--';
+    const totalDays = Math.floor((new Date() - new Date(first)) / 86400000);
+    return (totalDays || 0) + '天';
+  },
+
+  realizedPnL(transactions) {
+    const avg = this.avgBuyPrice(transactions);
+    return transactions
+      .filter(t => t.type === 'sell')
+      .reduce((s, t) => s + (t.price - avg) * t.shares, 0);
+  },
+
+  stockSummary(stock) {
+    const txns = stock.transactions || [];
+    const divs = stock.dividends || [];
+    const taxes = stock.dividendTaxes || [];
+    const shares = this.shares(txns);
+    const avgBuy = this.avgBuyPrice(txns);              // 买入均价（不含手续费）
+    const netDiv = this.netDividends(divs, taxes);       // 净分红
+    const divTax = this.totalDividendTax(taxes);         // 红利扣税合计
+    const totalFee = this.totalFees(txns);
+    const totalBuyAmt = this.totalBuyAmount(txns);
+    const totalSellAmt = this.totalSellAmount(txns);
+    const costBasis = totalBuyAmt + totalFee - totalSellAmt - netDiv;   // 投入成本
+    const costP = shares > 0 ? costBasis / shares : 0;   // 摊薄成本价
+    const holdingCost = costBasis;                        // 买入资金（= 投入成本）
+    const marketVal = shares * (stock.currentPrice || 0);
+    const realized = this.realizedPnL(txns);
+    const profit = marketVal + totalSellAmt + netDiv - totalBuyAmt - totalFee;
+    const profitPct = costBasis > 0 ? (profit / costBasis) * 100 : 0;
+    const grossDiv = divs.reduce((s,d) => s + (d.amount || 0), 0);
+    const divYieldRate = grossDiv > 0 ? (netDiv / grossDiv) * 100 : 0;
+    const expectedDiv = marketVal * stock.expectedDividendYield / 100;
+    const chargeAmount = totalBuyAmt - totalSellAmt;        // 充值金
+    return {
+      shares, avgBuy, costP, holdingCost, netDiv, divTax, grossDiv,
+      totalFee, costBasis, marketVal, realized, profit, profitPct,
+      chargeAmount,
+      firstDate: this.firstBuyDate(txns),
+      duration: this.holdingDuration(txns),
+      totalBuyAmt, totalSellAmt, txnCount: txns.length,
+      divYieldRate, expectedDiv
+    };
+  },
+
+  portfolioSummary(stocks) {
+    let totalMarket = 0, totalProfit = 0, totalCharge = 0, totalExpectedDiv = 0, totalNetDiv = 0;
+    for (const s of stocks) {
+      const sm = this.stockSummary(s);
+      totalMarket += sm.marketVal;
+      totalProfit += sm.profit;
+      totalCharge += sm.chargeAmount;
+      totalExpectedDiv += sm.expectedDiv;
+      totalNetDiv += sm.netDiv;
+    }
+    return { totalMarket, totalProfit, totalCharge, totalExpectedDiv, totalNetDiv };
+  }
+};
+
+// ==================== StockAPI ====================
+const API = {
+  async fetchPrice(code) {
+    const prefix = code.startsWith('6') ? 'sh' : 'sz';
+    const url = 'https://qt.gtimg.cn/q=' + prefix + code;
+    const resp = await fetch(url, { signal: AbortSignal.timeout(8000) });
+    if (!resp.ok) throw new Error('HTTP ' + resp.status);
+    let text;
+    try {
+      const buffer = await resp.arrayBuffer();
+      text = new TextDecoder('gbk').decode(buffer);
+    } catch(_) {
+      text = await resp.text();
+    }
+    const match = text.match(/v_\w+="(.+)"/);
+    if (!match) throw new Error('解析响应失败');
+    const fields = match[1].split('~');
+    if (fields.length < 4) throw new Error('数据字段不足');
+    const price = parseFloat(fields[3]);
+    const name = fields[1];
+    if (isNaN(price) || price <= 0) throw new Error('价格数据无效');
+    return { price, name };
+  },
+  async refreshAll(stocks, onTick) {
+    let success = 0, fail = 0;
+    for (let i = 0; i < stocks.length; i++) {
+      try {
+        const result = await this.fetchPrice(stocks[i].code);
+        stocks[i].currentPrice = result.price;
+        stocks[i].priceUpdateTime = new Date().toISOString();
+        success++;
+        if (onTick) onTick(i + 1, stocks.length, stocks[i].code, result.price, null);
+      } catch(e) {
+        fail++;
+        if (onTick) onTick(i + 1, stocks.length, stocks[i].code, null, e.message);
+      }
+      if (i < stocks.length - 1) await sleep(300);
+    }
+    return { success, fail };
+  }
+};
+
+// ==================== UIRenderer ====================
+const UI = {
+  renderAll() {
+    const data = Storage.load();
+    const stocks = data.stocks;
+    this.renderPortfolioSummary(stocks);
+    this.renderStockList(stocks);
+    document.getElementById('emptyState').style.display = stocks.length === 0 ? 'block' : 'none';
+  },
+
+  renderPortfolioSummary(stocks) {
+    const sm = Calc.portfolioSummary(stocks);
+    document.getElementById('summaryRow').innerHTML = `
+      <div class="summary-card">
+        <div class="label">总市值</div>
+        <div class="value">${fmtMoney(sm.totalMarket)}</div>
+      </div>
+      <div class="summary-card">
+        <div class="label">总充值金</div>
+        <div class="value">${fmtMoney(sm.totalCharge)}</div>
+      </div>
+      <div class="summary-card">
+        <div class="label">总盈亏</div>
+        <div class="value ${sm.totalProfit >= 0 ? 'profit' : 'loss'}">${fmtMoney(sm.totalProfit)}</div>
+      </div>
+      <div class="summary-card">
+        <div class="label">预计年分红</div>
+        <div class="value" style="color:var(--yellow)">${fmtMoney(sm.totalExpectedDiv)}</div>
+      </div>
+      <div class="summary-card">
+        <div class="label">已有总分红（税后）</div>
+        <div class="value" style="color:var(--profit)">${fmtMoney(sm.totalNetDiv)}</div>
+      </div>
+    `;
+  },
+
+  renderStockList(stocks) {
+    const el = document.getElementById('stockList');
+    if (stocks.length === 0) { el.innerHTML = ''; return; }
+    el.innerHTML = stocks.map(s => this.stockCardHTML(s)).join('');
+  },
+
+  stockCardHTML(stock) {
+    const sm = Calc.stockSummary(stock);
+    const hasPrice = stock.currentPrice && stock.currentPrice > 0;
+    const priceStale = !stock.priceUpdateTime ||
+      (Date.now() - new Date(stock.priceUpdateTime).getTime()) > 3600000;
+    const priceClass = 'price-badge' + (priceStale ? ' price-stale' : '');
+    const profitClass = sm.profit >= 0 ? 'pos' : 'neg';
+    const txns = stock.transactions || [];
+    const divs = stock.dividends || [];
+
+    const txRows = txns.length === 0 ? '<tr><td colspan="7" class="t-empty">暂无交易记录</td></tr>'
+      : txns.map(t => `
+        <tr>
+          <td>${t.date}</td>
+          <td class="${t.type === 'buy' ? 'buy' : 'sell'}">${t.type === 'buy' ? '买入' : '卖出'}</td>
+          <td>${t.shares}</td>
+          <td>${fmtMoneyPlain(t.price)}</td>
+          <td>${fmtMoneyPlain(t.shares * t.price)}</td>
+          <td>${fmtMoneyPlain(t.fee)}</td>
+          <td><button class="btn btn-danger btn-xs" onclick="event.stopPropagation();App.deleteTransaction('${stock.id}','${t.id}')">删</button></td>
+        </tr>
+      `).join('');
+
+    const divRows = divs.length === 0 ? '<tr><td colspan="3" class="t-empty">暂无分红记录</td></tr>'
+      : divs.map(d => `
+        <tr>
+          <td>${d.date}</td>
+          <td>${fmtMoneyPlain(d.amount)}</td>
+          <td><button class="btn btn-danger btn-xs" onclick="event.stopPropagation();App.deleteDividend('${stock.id}','${d.id}')">删</button></td>
+        </tr>
+      `).join('');
+
+    const taxRecords = stock.dividendTaxes || [];
+    const taxRows = taxRecords.length === 0 ? '<tr><td colspan="3" class="t-empty">暂无扣税记录</td></tr>'
+      : taxRecords.map(r => `
+        <tr>
+          <td>${r.date}</td>
+          <td>${fmtMoneyPlain(r.amount)}</td>
+          <td><button class="btn btn-danger btn-xs" onclick="event.stopPropagation();App.deleteDividendTax('${stock.id}','${r.id}')">删</button></td>
+        </tr>
+      `).join('');
+
+    return `
+    <div class="stock-card" id="card-${stock.id}">
+      <div class="sc-top">
+        <div class="sc-info">
+          <span class="sc-name">${this.esc(stock.name)}</span>
+          <span class="sc-code">${stock.code}</span>
+          <span class="${priceClass}">${hasPrice ? fmtMoneyPlain(stock.currentPrice) : '暂无'}</span>
+          ${sm.shares > 0 ? '<span class="sc-shares">' + sm.shares + '股</span>' : '<span class="sc-cleared">已清仓</span>'}
+          <span class="sc-div-yield">股息率 ${fmtPercent(stock.expectedDividendYield)}</span>
+        </div>
+        <span class="sc-arrow" onclick="App.toggleDetail('${stock.id}')">▾</span>
+      </div>
+      <div class="sc-metrics">
+        <div class="sc-metric">
+          <span class="sc-m-label">成本价(摊薄)</span>
+          <span class="sc-m-value">${fmtMoneyPlain(sm.costP)}</span>
+        </div>
+        <div class="sc-metric">
+          <span class="sc-m-label">买入均价</span>
+          <span class="sc-m-value">${fmtMoneyPlain(sm.avgBuy)}</span>
+        </div>
+        <div class="sc-metric">
+          <span class="sc-m-label">现价</span>
+          <span class="sc-m-value">${hasPrice ? fmtMoneyPlain(stock.currentPrice) : '--'}</span>
+        </div>
+        <div class="sc-metric">
+          <span class="sc-m-label">持仓时间</span>
+          <span class="sc-m-value">${sm.duration}</span>
+        </div>
+      </div>
+      <div class="sc-info-row">
+        <span>交易<strong>${sm.txnCount}</strong>次 · 交易税费 <strong>${fmtMoney(sm.totalFee)}</strong> · 分红扣税 <strong>${fmtMoney(sm.divTax)}</strong> · 总税费 <strong>${fmtMoney(sm.totalFee + sm.divTax)}</strong></span>
+      </div>
+      <div class="sc-info-row">
+        <span>充值金 <strong class="charge-badge">${fmtMoney(sm.chargeAmount)}</strong> · 投入成本 <strong>${fmtMoney(sm.costBasis)}</strong> · 市值 <strong>${fmtMoney(sm.marketVal)}</strong></span>
+      </div>
+      <div class="sc-info-row">
+        <span>预计分红 <strong style="color:var(--yellow)">${fmtMoney(sm.expectedDiv)}</strong> · 已分红 <strong style="color:var(--profit);font-weight:700">${fmtMoney(sm.grossDiv)}</strong> · 分红获得率 <strong>${fmtPercent(sm.divYieldRate)}</strong></span>
+      </div>
+      <div class="sc-profit-row">
+        <span class="sc-profit-label">持仓盈亏</span>
+        <span class="sc-profit-amount ${profitClass}">${fmtMoney(sm.profit)}</span>
+        <span class="sc-profit-pct ${profitClass}">${fmtPercent(sm.profitPct)}</span>
+      </div>
+      <div class="sc-actions">
+        <button class="btn btn-green btn-sm" onclick="event.stopPropagation();App.showAddTransaction('${stock.id}','buy')">买入</button>
+        <button class="btn btn-outline btn-sm" onclick="event.stopPropagation();App.showAddTransaction('${stock.id}','sell')">卖出</button>
+        <button class="btn btn-outline btn-sm" onclick="event.stopPropagation();App.showAddDividend('${stock.id}')">分红</button>
+        <button class="btn btn-outline btn-sm" onclick="event.stopPropagation();App.showAddDividendTax('${stock.id}')">分红扣税</button>
+        <button class="btn btn-outline btn-sm" onclick="event.stopPropagation();App.showEditStock('${stock.id}')">编辑</button>
+        <button class="btn btn-danger btn-sm" onclick="event.stopPropagation();App.deleteStock('${stock.id}')">删除</button>
+      </div>
+      <div class="stock-detail" id="detail-${stock.id}">
+        <div class="detail-grid">
+          <div class="metric"><div class="m-label">买入资金</div><div class="m-value">${fmtMoney(sm.holdingCost)}</div></div>
+          <div class="metric"><div class="m-label">建仓时间</div><div class="m-value">${sm.firstDate || '--'}</div></div>
+          <div class="metric"><div class="m-label">卖出回收</div><div class="m-value">${fmtMoney(sm.totalSellAmt)}</div></div>
+          <div class="metric"><div class="m-label">已实现盈亏</div><div class="m-value ${sm.realized >= 0 ? 'pos' : 'neg'}">${fmtMoney(sm.realized)}</div></div>
+        </div>
+        <div class="detail-section">
+          <h4>交易记录</h4>
+          <table class="detail-table">
+            <thead><tr><th>日期</th><th>类型</th><th>股数</th><th>价格</th><th>金额</th><th>手续费</th><th></th></tr></thead>
+            <tbody>${txRows}</tbody>
+          </table>
+        </div>
+        <div class="detail-section">
+          <h4>分红记录</h4>
+          <table class="detail-table">
+            <thead><tr><th>日期</th><th>金额</th><th></th></tr></thead>
+            <tbody>${divRows}</tbody>
+          </table>
+        </div>
+        <div class="detail-section">
+          <h4>红利扣税记录</h4>
+          <table class="detail-table">
+            <thead><tr><th>日期</th><th>金额</th><th></th></tr></thead>
+            <tbody>${taxRows}</tbody>
+          </table>
+        </div>
+      </div>
+    </div>`;
+  },
+
+  esc(str) {
+    const d = document.createElement('div');
+    d.textContent = str || '';
+    return d.innerHTML;
+  },
+
+  modalHTML(type, data) {
+    const stock = data && data.stockId ? Storage.getStock(data.stockId) : null;
+    const sm = stock ? Calc.stockSummary(stock) : null;
+
+    if (type === 'addStock' || type === 'editStock') {
+      const isEdit = type === 'editStock';
+      const s = isEdit ? Storage.getStock(data.stockId) : null;
+      return `
+        <h3>${isEdit ? '编辑股票' : '添加股票'}</h3>
+        <div class="form-group"><label>股票代码（6位数字）</label><input id="fCode" value="${isEdit ? this.esc(s.code) : ''}" placeholder="如 600036" ${isEdit ? 'readonly' : ''}></div>
+        <div class="form-group"><label>股票名称</label><input id="fName" value="${isEdit ? this.esc(s.name) : ''}" placeholder="如 招商银行"></div>
+        <div class="form-group"><label>预计股息率（%）</label><input id="fDivYield" type="number" step="0.01" value="${isEdit ? s.expectedDividendYield : ''}" placeholder="如 5.2"></div>
+        ${isEdit ? '<input type="hidden" id="fStockId" value="' + s.id + '">' : ''}
+        <div class="modal-actions">
+          <button class="btn btn-outline" onclick="App.hideModal()">取消</button>
+          <button class="btn btn-green" onclick="App.submitStock('${isEdit ? 'edit' : 'add'}')">${isEdit ? '保存' : '添加'}</button>
+        </div>`;
+    }
+
+    if (type === 'addTransaction') {
+      const txnType = data.txnType || 'buy';
+      return `
+        <h3>${txnType === 'buy' ? '买入' : '卖出'} — ${this.esc(stock.name)}</h3>
+        ${sm && sm.shares <= 0 && txnType === 'sell' ? '<p style="color:var(--profit);font-size:0.85rem;margin-bottom:8px">当前持仓为0，请先买入</p>' : ''}
+        <div class="form-group"><label>日期</label><input id="fDate" type="date" value="${todayStr()}"></div>
+        <div class="form-row">
+          <div class="form-group"><label>股数</label><input id="fShares" type="number" min="1" placeholder="100"></div>
+          <div class="form-group"><label>价格</label><input id="fPrice" type="number" step="0.01" placeholder="10.50"></div>
+        </div>
+        <div class="form-group"><label>手续费（元）</label><input id="fFee" type="number" step="0.01" value="5" placeholder="5"></div>
+        ${txnType === 'sell' && sm ? '<p style="font-size:0.8rem;color:var(--text-secondary)">当前持仓：' + sm.shares + ' 股，成本价 ' + fmtMoneyPlain(sm.costP) + '</p>' : ''}
+        <input type="hidden" id="fStockId" value="${stock.id}">
+        <input type="hidden" id="fType" value="${txnType}">
+        <div class="modal-actions">
+          <button class="btn btn-outline" onclick="App.hideModal()">取消</button>
+          <button class="btn btn-green" onclick="App.submitTransaction()">确认</button>
+        </div>`;
+    }
+
+    if (type === 'addDividend') {
+      return `
+        <h3>添加分红 — ${this.esc(stock.name)}</h3>
+        <div class="form-group"><label>日期</label><input id="fDate" type="date" value="${todayStr()}"></div>
+        <div class="form-group"><label>分红金额（元）</label><input id="fAmount" type="number" step="0.01" placeholder="500"></div>
+        <input type="hidden" id="fStockId" value="${stock.id}">
+        <div class="modal-actions">
+          <button class="btn btn-outline" onclick="App.hideModal()">取消</button>
+          <button class="btn btn-green" onclick="App.submitDividend()">确认</button>
+        </div>`;
+    }
+
+    if (type === 'addDividendTax') {
+      return `
+        <h3>添加分红扣税 — ${this.esc(stock.name)}</h3>
+        <div class="form-group"><label>日期</label><input id="fDate" type="date" value="${todayStr()}"></div>
+        <div class="form-group"><label>扣税金额（元）</label><input id="fAmount" type="number" step="0.01" placeholder="50"></div>
+        <input type="hidden" id="fStockId" value="${stock.id}">
+        <div class="modal-actions">
+          <button class="btn btn-outline" onclick="App.hideModal()">取消</button>
+          <button class="btn btn-green" onclick="App.submitDividendTax()">确认</button>
+        </div>`;
+    }
+
+    if (type === 'confirm') {
+      return `
+        <h3>${data.title || '确认操作'}</h3>
+        <p style="margin-bottom:16px">${data.message}</p>
+        <div class="modal-actions">
+          <button class="btn btn-outline" onclick="App.hideModal()">取消</button>
+          <button class="btn btn-danger" onclick="${data.onConfirm}">确认</button>
+        </div>`;
+    }
+
+    if (type === 'formulaInfo') {
+      return `
+        <h3>📐 公式说明</h3>
+        <div style="font-size:0.9rem;line-height:2">
+          <div style="margin-bottom:16px">
+            <div style="font-weight:600;margin-bottom:4px">充值金</div>
+            <div style="background:#F7F9F2;padding:8px 12px;border-radius:6px;font-family:monospace;font-size:0.85rem">
+              = 总买入金额 − 总卖出金额
+            </div>
+            <div style="color:var(--text-secondary);font-size:0.8rem;margin-top:4px">净买入资金，不含手续费和分红。</div>
+          </div>
+          <div style="margin-bottom:16px">
+            <div style="font-weight:600;margin-bottom:4px">投入成本</div>
+            <div style="background:#F7F9F2;padding:8px 12px;border-radius:6px;font-family:monospace;font-size:0.85rem">
+              = 充值金 + 总手续费 − 净分红
+            </div>
+            <div style="color:var(--text-secondary);font-size:0.8rem;margin-top:4px">其中：</div>
+            <div style="color:var(--text-secondary);font-size:0.8rem;padding-left:8px">
+              净分红 = Σ分红金额 − Σ分红扣税
+            </div>
+          </div>
+          <div style="margin-bottom:16px">
+            <div style="font-weight:600;margin-bottom:4px">买入均价</div>
+            <div style="background:#F7F9F2;padding:8px 12px;border-radius:6px;font-family:monospace;font-size:0.85rem">
+              = Σ(买入股数 × 买入价格) / Σ买入股数
+            </div>
+            <div style="color:var(--text-secondary);font-size:0.8rem;margin-top:4px">仅统计买入交易，不含手续费。</div>
+          </div>
+          <div style="margin-bottom:16px">
+            <div style="font-weight:600;margin-bottom:4px">成本价（摊薄）</div>
+            <div style="background:#F7F9F2;padding:8px 12px;border-radius:6px;font-family:monospace;font-size:0.85rem">
+              = 投入成本 / 当前股数
+            </div>
+            <div style="color:var(--text-secondary);font-size:0.8rem;margin-top:4px">当前股数 = Σ买入股数 − Σ卖出股数</div>
+          </div>
+          <div style="margin-bottom:16px">
+            <div style="font-weight:600;margin-bottom:4px">已实现盈亏</div>
+            <div style="background:#F7F9F2;padding:8px 12px;border-radius:6px;font-family:monospace;font-size:0.85rem">
+              = Σ[(卖出价格 − 买入均价) × 卖出股数]
+            </div>
+            <div style="color:var(--text-secondary);font-size:0.8rem;margin-top:4px">已卖出部分相对买入均价的价差合计，不含手续费和分红。</div>
+          </div>
+        </div>
+        <div class="modal-actions">
+          <button class="btn btn-green" onclick="App.hideModal()">知道了</button>
+        </div>`;
+    }
+    return '';
+  },
+
+  showModal(type, data) {
+    document.getElementById('modalContent').innerHTML = this.modalHTML(type, data);
+    document.getElementById('modalOverlay').classList.add('open');
+  },
+  hideModal() {
+    document.getElementById('modalOverlay').classList.remove('open');
+  },
+  showToast(msg, type) {
+    type = type || 'info';
+    const el = document.getElementById('toast');
+    el.textContent = msg;
+    el.className = 'toast ' + type + ' show';
+    clearTimeout(el._timer);
+    el._timer = setTimeout(() => { el.className = 'toast'; }, 2500);
+  },
+  toggleDetail(stockId) {
+    const el = document.getElementById('detail-' + stockId);
+    if (el) el.classList.toggle('open');
+  },
+  setRefreshStatus(msg) {
+    document.getElementById('refreshStatus').textContent = msg;
+  }
+};
+
+// ==================== App 控制器 ====================
+const App = {
+  init() {
+    UI.renderAll();
+    const data = Storage.load();
+    const needRefresh = data.stocks.some(s => !s.currentPrice || s.currentPrice === 0);
+    if (needRefresh && data.stocks.length > 0) {
+      this.refreshPrices();
+    }
+  },
+
+  showAddStock() { UI.showModal('addStock'); },
+  showEditStock(stockId) { UI.showModal('editStock', { stockId }); },
+  showFormulaInfo() { UI.showModal('formulaInfo'); },
+
+  submitStock(mode) {
+    const code = document.getElementById('fCode').value.trim();
+    const name = document.getElementById('fName').value.trim();
+    const divYield = parseFloat(document.getElementById('fDivYield').value);
+    if (!/^\d{6}$/.test(code)) { UI.showToast('请输入6位数字股票代码', 'error'); return; }
+    if (!name) { UI.showToast('请输入股票名称', 'error'); return; }
+    if (isNaN(divYield) || divYield < 0) { UI.showToast('请输入有效的预计股息率', 'error'); return; }
+
+    if (mode === 'add') {
+      const stock = {
+        id: genId(), code, name,
+        expectedDividendYield: divYield,
+        transactions: [], dividends: [], dividendTaxes: [],
+        currentPrice: 0, priceUpdateTime: ''
+      };
+      Storage.addStock(stock);
+      UI.hideModal();
+      UI.renderAll();
+      UI.showToast('已添加 ' + name + '，正在获取现价...', 'info');
+      API.fetchPrice(code).then(result => {
+        Storage.updateStock(stock.id, { currentPrice: result.price, priceUpdateTime: new Date().toISOString() });
+        UI.renderAll();
+      }).catch(() => {});
+    } else {
+      const stockId = document.getElementById('fStockId').value;
+      Storage.updateStock(stockId, { name, expectedDividendYield: divYield });
+      UI.hideModal();
+      UI.renderAll();
+      UI.showToast('已更新 ' + name, 'success');
+    }
+  },
+
+  deleteStock(stockId) {
+    const stock = Storage.getStock(stockId);
+    if (!stock) return;
+    const txns = stock.transactions || [];
+    const msg = txns.length > 0
+      ? '确定删除「' + stock.name + '」及其全部交易和分红记录？此操作不可恢复。'
+      : '确定删除「' + stock.name + '」？';
+    UI.showModal('confirm', { title: '删除股票', message: msg, onConfirm: "App.confirmDeleteStock('" + stockId + "')" });
+  },
+  confirmDeleteStock(stockId) {
+    Storage.deleteStock(stockId);
+    UI.hideModal();
+    UI.renderAll();
+    UI.showToast('已删除', 'info');
+  },
+
+  showAddTransaction(stockId, txnType) {
+    const stock = Storage.getStock(stockId);
+    if (!stock) return;
+    if (txnType === 'sell') {
+      const sm = Calc.stockSummary(stock);
+      if (sm.shares <= 0) { UI.showToast('当前无持仓，无法卖出', 'error'); return; }
+    }
+    UI.showModal('addTransaction', { stockId, txnType });
+  },
+
+  submitTransaction() {
+    const stockId = document.getElementById('fStockId').value;
+    const type = document.getElementById('fType').value;
+    const date = document.getElementById('fDate').value;
+    const shares = parseInt(document.getElementById('fShares').value);
+    const price = parseFloat(document.getElementById('fPrice').value);
+    const fee = parseFloat(document.getElementById('fFee').value) || 0;
+    if (!date || date > todayStr()) { UI.showToast('请输入有效日期', 'error'); return; }
+    if (isNaN(shares) || shares <= 0 || !Number.isInteger(shares)) { UI.showToast('请输入有效正整数股数', 'error'); return; }
+    if (isNaN(price) || price <= 0) { UI.showToast('请输入有效价格', 'error'); return; }
+    if (isNaN(fee) || fee < 0) { UI.showToast('手续费不能为负数', 'error'); return; }
+    const stock = Storage.getStock(stockId);
+    const sm = Calc.stockSummary(stock);
+    if (type === 'sell' && shares > sm.shares) {
+      UI.showToast('卖出股数不能超过当前持仓（' + sm.shares + '股）', 'error');
+      return;
+    }
+    Storage.addTransaction(stockId, { id: genId(), date, type, shares, price, fee });
+    UI.hideModal();
+    UI.renderAll();
+    UI.showToast((type === 'buy' ? '买入' : '卖出') + '记录已添加', 'success');
+  },
+
+  deleteTransaction(stockId, txnId) {
+    const stock = Storage.getStock(stockId);
+    if (!stock) return;
+    const txn = stock.transactions.find(t => t.id === txnId);
+    if (!txn) return;
+    UI.showModal('confirm', {
+      title: '删除交易',
+      message: '确定删除 ' + txn.date + ' ' + (txn.type==='buy'?'买入':'卖出') + ' ' + txn.shares + '股 @' + fmtMoneyPlain(txn.price) + '？',
+      onConfirm: "App.confirmDeleteTransaction('" + stockId + "','" + txnId + "')"
+    });
+  },
+  confirmDeleteTransaction(stockId, txnId) {
+    Storage.deleteTransaction(stockId, txnId);
+    UI.hideModal();
+    UI.renderAll();
+    UI.showToast('交易记录已删除', 'info');
+  },
+
+  showAddDividend(stockId) {
+    if (!Storage.getStock(stockId)) return;
+    UI.showModal('addDividend', { stockId });
+  },
+
+  submitDividend() {
+    const stockId = document.getElementById('fStockId').value;
+    const date = document.getElementById('fDate').value;
+    const amount = parseFloat(document.getElementById('fAmount').value);
+    if (!date || date > todayStr()) { UI.showToast('请输入有效日期', 'error'); return; }
+    if (isNaN(amount) || amount <= 0) { UI.showToast('请输入有效分红金额', 'error'); return; }
+    Storage.addDividend(stockId, { id: genId(), date, amount });
+    UI.hideModal();
+    UI.renderAll();
+    UI.showToast('分红记录已添加', 'success');
+  },
+
+  deleteDividend(stockId, divId) {
+    const stock = Storage.getStock(stockId);
+    if (!stock) return;
+    const div = stock.dividends.find(d => d.id === divId);
+    if (!div) return;
+    UI.showModal('confirm', {
+      title: '删除分红',
+      message: '确定删除 ' + div.date + ' 分红 ' + fmtMoney(div.amount) + '？',
+      onConfirm: "App.confirmDeleteDividend('" + stockId + "','" + divId + "')"
+    });
+  },
+  confirmDeleteDividend(stockId, divId) {
+    Storage.deleteDividend(stockId, divId);
+    UI.hideModal();
+    UI.renderAll();
+    UI.showToast('分红记录已删除', 'info');
+  },
+
+  // ---- 分红扣税 ----
+  showAddDividendTax(stockId) {
+    if (!Storage.getStock(stockId)) return;
+    UI.showModal('addDividendTax', { stockId });
+  },
+
+  submitDividendTax() {
+    const stockId = document.getElementById('fStockId').value;
+    const date = document.getElementById('fDate').value;
+    const amount = parseFloat(document.getElementById('fAmount').value);
+    if (!date || date > todayStr()) { UI.showToast('请输入有效日期', 'error'); return; }
+    if (isNaN(amount) || amount <= 0) { UI.showToast('请输入有效扣税金额', 'error'); return; }
+    Storage.addDividendTax(stockId, { id: genId(), date, amount });
+    UI.hideModal();
+    UI.renderAll();
+    UI.showToast('扣税记录已添加', 'success');
+  },
+
+  deleteDividendTax(stockId, recId) {
+    const stock = Storage.getStock(stockId);
+    if (!stock) return;
+    const rec = (stock.dividendTaxes || []).find(r => r.id === recId);
+    if (!rec) return;
+    UI.showModal('confirm', {
+      title: '删除扣税',
+      message: '确定删除 ' + rec.date + ' 扣税 ' + fmtMoney(rec.amount) + '？',
+      onConfirm: "App.confirmDeleteDividendTax('" + stockId + "','" + recId + "')"
+    });
+  },
+  confirmDeleteDividendTax(stockId, recId) {
+    Storage.deleteDividendTax(stockId, recId);
+    UI.hideModal();
+    UI.renderAll();
+    UI.showToast('扣税记录已删除', 'info');
+  },
+
+  toggleDetail(stockId) { UI.toggleDetail(stockId); },
+
+  async refreshPrices() {
+    const data = Storage.load();
+    if (data.stocks.length === 0) { UI.showToast('没有股票可刷新', 'info'); return; }
+    UI.setRefreshStatus('刷新中...');
+    const { success, fail } = await API.refreshAll(data.stocks, (done, total, code, price, err) => {
+      UI.setRefreshStatus(done + '/' + total + '...');
+    });
+    Storage.save(data);
+    UI.renderAll();
+    UI.setRefreshStatus('');
+    if (fail === 0) UI.showToast('全部 ' + success + ' 只股票价格已更新', 'success');
+    else UI.showToast(success + ' 只更新成功，' + fail + ' 只失败', 'error');
+  },
+
+  exportData() {
+    const data = Storage.load();
+    if (data.stocks.length === 0) { UI.showToast('没有数据可导出', 'info'); return; }
+    const blob = new Blob([JSON.stringify(data, null, 2)], { type: 'application/json' });
+    const url = URL.createObjectURL(blob);
+    const a = document.createElement('a');
+    a.href = url; a.download = 'xiaobai-piggybank-backup-' + todayStr() + '.json';
+    a.click(); URL.revokeObjectURL(url);
+    UI.showToast('数据已导出', 'success');
+  },
+
+  importData() { document.getElementById('importFile').click(); },
+
+  handleImportFile(event) {
+    const file = event.target.files[0];
+    if (!file) return;
+    const reader = new FileReader();
+    reader.onload = (e) => {
+      try {
+        const data = JSON.parse(e.target.result);
+        if (!data.stocks || !Array.isArray(data.stocks)) throw new Error('数据格式无效');
+        App._importData = data;
+        const current = Storage.load();
+        if (current.stocks.length > 0) {
+          UI.showModal('confirm', {
+            title: '导入数据',
+            message: '发现已有 ' + current.stocks.length + ' 只股票。导入文件含 ' + data.stocks.length + ' 只股票，将覆盖现有数据，是否继续？',
+            onConfirm: 'App.confirmImport()'
+          });
+        } else { App._doImport(data); }
+      } catch(err) { UI.showToast('文件格式错误，请选择有效的备份文件', 'error'); }
+    };
+    reader.readAsText(file);
+    event.target.value = '';
+  },
+  confirmImport() {
+    if (App._importData) { App._doImport(App._importData); App._importData = null; }
+  },
+  _doImport(data) {
+    try {
+      Storage.save(data);
+      UI.hideModal();
+      UI.renderAll();
+      UI.showToast('成功导入 ' + data.stocks.length + ' 只股票', 'success');
+    } catch(e) { UI.showToast('导入失败', 'error'); }
+  }
+};
+
+document.addEventListener('DOMContentLoaded', () => App.init());
+</script>
+<script>
+if ('serviceWorker' in navigator && location.protocol !== 'file:') {
+  navigator.serviceWorker.register('sw.js');
+}
+</script>
+</body>
+</html>
